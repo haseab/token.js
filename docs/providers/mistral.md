@@ -40,6 +40,13 @@ main()
 
 | Model                   | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | ----------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| mistral-large-4-0       | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| mistral-large           | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| magistral-medium-latest | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| magistral-small-latest  | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| ministral-3b-latest     | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| ministral-8b-latest     | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| ministral-14b-latest    | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
 | open-mistral-7b         | ✅               | ✅         | ✅           | ➖           | ➖                | ➖     |
 | mistral-tiny-2312       | ✅               | ✅         | ✅           | ➖           | ➖                | ➖     |
 | open-mixtral-8x7b       | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
@@ -60,7 +67,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

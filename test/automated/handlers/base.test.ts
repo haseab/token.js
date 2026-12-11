@@ -94,7 +94,7 @@ describe('Base Handler', () => {
       .spyOn(BaseHandler.prototype, 'isSupportedModel')
       .mockReturnValue(true)
 
-    const tokenjs = new TokenJS()
+    const tokenjs = new TokenJS({ strictModelValidation: true })
     await expect(
       tokenjs.chat.completions.create({
         provider: 'openai',

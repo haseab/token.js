@@ -1,6 +1,7 @@
-import OpenAI from 'openai'
+import OpenAI, { type ClientOptions } from 'openai'
 import { Stream } from 'openai/streaming'
 
+import { openAIRequest } from './native.js'
 import { PerplexityModel, ProviderCompletionParams } from '../chat/index.js'
 import {
   CompletionResponse,
@@ -34,6 +35,7 @@ export class PerplexityHandler extends BaseHandler<PerplexityModel> {
 
     const openai = new OpenAI({
       ...this.opts,
+      fetch: this.opts.fetch as unknown as ClientOptions['fetch'],
       baseURL: 'https://api.perplexity.ai',
       apiKey,
     })
@@ -44,17 +46,17 @@ export class PerplexityHandler extends BaseHandler<PerplexityModel> {
     const temperature =
       body.temperature === 2 ? 2 - Number.EPSILON : body.temperature
 
-    const options = {
-      ...body,
-      model,
-      temperature,
-    }
+    const options = openAIRequest({ ...body, model, temperature })
 
     if (options.stream) {
-      const stream = await openai.chat.completions.create(options)
+      const stream = await openai.chat.completions.create(
+        options as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming
+      )
       return streamPerplexity(stream)
     } else {
-      return openai.chat.completions.create(options)
+      return openai.chat.completions.create(
+        options as OpenAI.Chat.Completions.ChatCompletionCreateParams
+      )
     }
   }
 }

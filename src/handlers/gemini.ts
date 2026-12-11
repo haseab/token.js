@@ -1,3 +1,4 @@
+import { GoogleGenAI, type GenerateContentParameters } from '@google/genai'
 import {
   Content,
   EnhancedGenerateContentResponse,
@@ -6,10 +7,8 @@ import {
   FunctionCallingMode,
   FunctionDeclarationSchema,
   GenerateContentCandidate,
-  GenerateContentRequest,
   GenerateContentResult,
   GenerateContentStreamResult,
-  GoogleGenerativeAI,
   Part,
   TextPart,
   Tool,
@@ -19,11 +18,12 @@ import {
 import { nanoid } from 'nanoid'
 import OpenAI from 'openai'
 import {
+  ChatCompletionMessageToolCall,
   ChatCompletionChunk,
   ChatCompletionContentPart,
 } from 'openai/resources/index'
-import { ChatCompletionMessageToolCall } from 'openai/src/resources/index.js'
 
+import { textContent } from './text.js'
 import { GeminiModel, ProviderCompletionParams } from '../chat/index.js'
 import {
   CompletionResponse,
@@ -31,7 +31,7 @@ import {
 } from '../userTypes/index.js'
 import { BaseHandler } from './base.js'
 import { InputError } from './types.js'
-import { consoleWarn, fetchThenParseImage, getTimestamp } from './utils.js'
+import { fetchThenParseImage, getTimestamp } from './utils.js'
 
 // Google's `GenerateContentCandidate.content` field should be optional, but it's a required field
 // in Google's types. This field can be undefined if a content filter is triggered when the user
@@ -111,7 +111,7 @@ export const convertContentsToParts = async (
 // We handle the `system` role similarly to Anthropic where the first message is placed in the systemInstruction field
 // if it is a system message, and the rest are treated as user messages but with a "System:" prefix.
 export const convertRole = (
-  role: 'function' | 'system' | 'user' | 'assistant' | 'tool'
+  role: 'function' | 'system' | 'developer' | 'user' | 'assistant' | 'tool'
 ) => {
   switch (role) {
     case 'assistant':
@@ -119,6 +119,7 @@ export const convertRole = (
     case 'function':
     case 'tool':
     case 'user':
+    case 'developer':
     case 'system':
       return 'user'
     default:
@@ -164,7 +165,7 @@ export const convertMessageToContent = async (
           {
             functionResponse: {
               name: message.tool_call_id,
-              response: JSON.parse(message.content),
+              response: JSON.parse(textContent(message.content)),
             },
           },
         ],
@@ -176,6 +177,7 @@ export const convertMessageToContent = async (
         message as OpenAI.Chat.Completions.ChatCompletionMessage
       )
     case 'user':
+    case 'developer':
     case 'system':
       const systemPrefix =
         message.role === 'system' && includeSystemPrefix ? 'System:\n' : ''
@@ -300,18 +302,29 @@ export const convertStreamToolCalls = (
 export const convertResponseMessage = (
   candidate: GenerateContentCandidateWithOptionalContent
 ): CompletionResponse['choices'][number]['message'] => {
+  const reasoning = candidate.content?.parts
+    .filter((part) => (part as Part & { thought?: boolean }).thought)
+    .map((part) => part.text ?? '')
+    .join('')
   return {
-    content: candidate.content?.parts.map((part) => part.text).join('') ?? null,
+    ...(reasoning ? { reasoning_content: reasoning } : {}),
+    content:
+      candidate.content?.parts
+        .filter((part) => !(part as Part & { thought?: boolean }).thought)
+        .map((part) => part.text)
+        .join('') ?? null,
     role: 'assistant',
     tool_calls: convertToolCalls(candidate),
   }
 }
 
 export const convertUsageData = (
-  usageMetadata: UsageMetadata
+  usageMetadata: UsageMetadata & { thoughtsTokenCount?: number }
 ): CompletionResponse['usage'] => {
   return {
-    completion_tokens: usageMetadata.candidatesTokenCount,
+    completion_tokens:
+      (usageMetadata.candidatesTokenCount ?? 0) +
+      (usageMetadata.thoughtsTokenCount ?? 0),
     prompt_tokens: usageMetadata.promptTokenCount,
     total_tokens: usageMetadata.totalTokenCount,
   }
@@ -400,7 +413,7 @@ export const convertResponse = async (
     choices:
       result.response.candidates?.map((candidate) => {
         return {
-          index: candidate.index,
+          index: candidate.index ?? 0,
           finish_reason: candidate.finishReason
             ? convertFinishReason(
                 candidate.finishReason,
@@ -422,19 +435,25 @@ export const convertResponse = async (
 async function* convertStreamResponse(
   result: GenerateContentStreamResultWithOptionalContent,
   model: string,
-  timestamp: number
+  timestamp: number,
+  includeRaw = false
 ): StreamCompletionResponse {
   for await (const chunk of result.stream) {
-    const text = chunk.text()
     yield {
       id: null,
+      ...(includeRaw ? { raw: chunk } : {}),
       object: 'chat.completion.chunk',
       created: timestamp,
       model,
       choices:
         chunk.candidates?.map((candidate) => {
+          const text =
+            candidate.content?.parts
+              .filter((part) => !(part as Part & { thought?: boolean }).thought)
+              .map((part) => part.text ?? '')
+              .join('') ?? ''
           return {
-            index: candidate.index,
+            index: candidate.index ?? 0,
             finish_reason: candidate.finishReason
               ? convertFinishReason(
                   candidate.finishReason,
@@ -443,6 +462,18 @@ async function* convertStreamResponse(
               : 'stop',
             delta: {
               content: text,
+              ...(candidate.content?.parts.some(
+                (part) => (part as Part & { thought?: boolean }).thought
+              )
+                ? {
+                    reasoning_content: candidate.content.parts
+                      .filter(
+                        (part) => (part as Part & { thought?: boolean }).thought
+                      )
+                      .map((part) => part.text ?? '')
+                      .join(''),
+                  }
+                : {}),
               tool_calls: convertStreamToolCalls(candidate),
               role: 'assistant',
             },
@@ -471,53 +502,64 @@ export class GeminiHandler extends BaseHandler<GeminiModel> {
       )
     }
 
-    if (this.opts.baseURL) {
-      consoleWarn(
-        `The 'baseUrl' will be ignored by Gemini because it does not support this field.`
-      )
-    }
-
     const responseMimeType =
-      body.response_format?.type === 'json_object'
+      body.response_format?.type === 'json_object' ||
+      body.response_format?.type === 'json_schema'
         ? 'application/json'
         : undefined
-    const stop = typeof body.stop === 'string' ? [body.stop] : body.stop
-    const genAI = new GoogleGenerativeAI(apiKey)
-    const model = genAI.getGenerativeModel({
-      model: body.model,
-      generationConfig: {
-        maxOutputTokens: body.max_tokens ?? undefined,
-        temperature: body.temperature ?? undefined,
-        topP: body.top_p ?? undefined,
-        stopSequences: stop ?? undefined,
-        candidateCount: body.n ?? undefined,
-        responseMimeType,
-      },
-      // Google also supports configurable safety settings which do not fit into the OpenAI format (this was an issue for us in the past, so we'll likely need to address it at some point)
-      // Google also supports cached content which does not fit into the OpenAI format
-    })
-
     const { contents, systemInstruction } = await convertMessagesToContents(
       body.messages
     )
-    const params: GenerateContentRequest = {
+    const { config: nativeConfig, ...nativeRequest } =
+      body.providerOptions ?? {}
+    const client = new GoogleGenAI({
+      apiKey,
+      httpOptions: this.opts.baseURL
+        ? { baseUrl: this.opts.baseURL }
+        : undefined,
+    })
+    const params = {
+      model: body.model,
       contents,
-      toolConfig: convertToolConfig(body.tool_choice, body.tools),
-      tools: convertTools(body.tools),
-      systemInstruction,
-    }
-
+      config: {
+        maxOutputTokens:
+          body.max_completion_tokens ?? body.max_tokens ?? undefined,
+        temperature: body.temperature ?? undefined,
+        topP: body.top_p ?? undefined,
+        stopSequences:
+          typeof body.stop === 'string' ? [body.stop] : body.stop ?? undefined,
+        candidateCount: body.n ?? undefined,
+        responseMimeType,
+        ...(body.response_format?.type === 'json_schema'
+          ? { responseJsonSchema: body.response_format.json_schema.schema }
+          : {}),
+        systemInstruction,
+        tools: convertTools(body.tools),
+        toolConfig: convertToolConfig(body.tool_choice, body.tools),
+        ...(nativeConfig as Record<string, unknown> | undefined),
+      },
+      ...nativeRequest,
+    } as GenerateContentParameters
     const timestamp = getTimestamp()
     if (body.stream) {
-      const result = (await model.generateContentStream(
-        params
-      )) as GenerateContentStreamResultWithOptionalContent
-      return convertStreamResponse(result, body.model, timestamp)
-    } else {
-      const result = (await model.generateContent(
-        params
-      )) as GenerateContentResultWithOptionalContent
-      return convertResponse(result, body.model, timestamp)
+      const stream = await client.models.generateContentStream(params)
+      const streamResult = {
+        stream,
+      } as unknown as GenerateContentStreamResultWithOptionalContent
+      return convertStreamResponse(
+        streamResult,
+        body.model,
+        timestamp,
+        this.opts.includeRawResponse
+      )
     }
+    const response = await client.models.generateContent(params)
+    const result = {
+      response,
+    } as unknown as GenerateContentResultWithOptionalContent
+    const converted = await convertResponse(result, body.model, timestamp)
+    return this.opts.includeRawResponse
+      ? { ...converted, raw: response }
+      : converted
   }
 }

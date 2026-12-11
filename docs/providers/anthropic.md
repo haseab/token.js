@@ -40,6 +40,16 @@ main()
 
 | Model                      | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | -------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| claude-fable-5-2           | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-opus-5-5            | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-sonnet-5-5          | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-haiku-5-5           | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-fable-5-1           | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-fable-5             | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-opus-5              | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-sonnet-5            | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-opus-4-8            | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| claude-opus-4-5            | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
 | claude-opus-4-7            | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
 | claude-sonnet-4-6          | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
 | claude-haiku-4-5           | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
@@ -62,7 +72,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

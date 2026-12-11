@@ -13,6 +13,7 @@ import {
 } from '@aws-sdk/client-bedrock-runtime'
 import { ChatCompletionMessageToolCall } from 'openai/resources/index'
 
+import { textContent } from './text.js'
 import {
   BedrockModel,
   CompletionNonStreaming,
@@ -187,7 +188,7 @@ export const convertMessages = async (
   const systemMessages: Array<SystemContentBlock> = []
   if (supportsSystemMessages(model)) {
     while (clonedMessages.length > 0 && clonedMessages[0].role === 'system') {
-      systemMessages.push({ text: clonedMessages[0].content })
+      systemMessages.push({ text: textContent(clonedMessages[0].content) })
       clonedMessages.shift()
     }
   }
@@ -247,7 +248,7 @@ export const convertMessages = async (
           toolUseId: message.tool_call_id,
           content: [
             {
-              text: message.content,
+              text: textContent(message.content),
             },
           ],
         },
@@ -660,12 +661,18 @@ export class BedrockHandler extends BaseHandler<BedrockModel> {
     })
 
     if (body.stream === true) {
-      const command = new ConverseStreamCommand(convertedParams)
+      const command = new ConverseStreamCommand({
+        ...convertedParams,
+        ...body.providerOptions,
+      })
       const created = getTimestamp()
       const response = await client.send(command)
       return createCompletionResponseStreaming(response, body.model, created)
     } else {
-      const command = new ConverseCommand(convertedParams)
+      const command = new ConverseCommand({
+        ...convertedParams,
+        ...body.providerOptions,
+      })
       const created = getTimestamp()
       const response = await client.send(command)
 

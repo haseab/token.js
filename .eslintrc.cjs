@@ -26,7 +26,7 @@ module.exports = {
       files: ['**/*.ts', '**/*.tsx'],
       parser: '@typescript-eslint/parser',
       parserOptions: {
-        project: './*/**/tsconfig.json',
+        project: null,
         sourceType: 'module',
         allowAutomaticSingleRunInference: true,
       },

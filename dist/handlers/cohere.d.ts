@@ -1,5 +1,5 @@
 import { ChatRequest, Message, Tool } from 'cohere-ai/api';
-import { ChatCompletionTool } from 'openai/src/resources/index.js';
+import { ChatCompletionTool } from 'openai/resources/index';
 import { CohereModel, CompletionParams, ProviderCompletionParams } from '../chat/index.js';
 import { CompletionResponse, StreamCompletionResponse } from '../userTypes/index.js';
 import { BaseHandler } from './base.js';

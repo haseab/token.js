@@ -1,5 +1,6 @@
-import OpenAI from 'openai'
+import OpenAI, { type ClientOptions } from 'openai'
 
+import { openAIRequest } from './native.js'
 import { GroqModel, ProviderCompletionParams } from '../chat/index.js'
 import {
   CompletionResponse,
@@ -36,7 +37,12 @@ export class GroqHandler extends BaseHandler<GroqModel> {
 
     const apiKey = this.opts.apiKey ?? process.env.GROQ_API_KEY
     const client = new OpenAI({
+      ...(this.opts.fetch
+        ? { fetch: this.opts.fetch as unknown as ClientOptions['fetch'] }
+        : {}),
       apiKey,
+      timeout: this.opts.timeout,
+      maxRetries: this.opts.maxRetries,
       baseURL: 'https://api.groq.com/openai/v1',
     })
 
@@ -46,6 +52,8 @@ export class GroqHandler extends BaseHandler<GroqModel> {
       )
     }
 
-    return client.chat.completions.create(body)
+    return client.chat.completions.create(
+      openAIRequest(body) as OpenAI.Chat.Completions.ChatCompletionCreateParams
+    )
   }
 }

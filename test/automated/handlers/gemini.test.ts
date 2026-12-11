@@ -1,3 +1,4 @@
+import { GoogleGenAI } from '@google/genai'
 import {
   EnhancedGenerateContentResponse,
   FinishReason,
@@ -5,7 +6,6 @@ import {
   GenerateContentCandidate,
   GenerateContentResult,
   GenerateContentStreamResult,
-  GoogleGenerativeAI,
   HarmCategory,
   HarmProbability,
   UsageMetadata,
@@ -1358,20 +1358,16 @@ const toolPrompt: CompletionParams = {
 }
 
 describe('GeminiHandler', () => {
-  vi.mock('@google/generative-ai', async (importOriginal) => {
-    const originalModule = await importOriginal<
-      typeof import('@google/generative-ai')
-    >()
-    return {
-      ...originalModule,
-      GoogleGenerativeAI: vi.fn().mockImplementation(() => ({
-        getGenerativeModel: vi.fn().mockReturnValue({
-          generateContent: vi.fn().mockResolvedValue(mockBasicChatResponse),
-          generateContentStream: vi.fn(),
-        }),
-      })),
-    }
-  })
+  vi.mock('@google/genai', () => ({
+    GoogleGenAI: vi.fn().mockImplementation(() => ({
+      models: {
+        generateContent: vi
+          .fn()
+          .mockImplementation(async () => mockBasicChatResponse.response),
+        generateContentStream: vi.fn(),
+      },
+    })),
+  }))
 
   const fakeDate = new Date(2000, 1, 1, 13)
 
@@ -1388,11 +1384,13 @@ describe('GeminiHandler', () => {
     const handlerOptions = { apiKey: 'test-api-key' }
     const handler = getHandler('gemini', handlerOptions)
 
-    ;(GoogleGenerativeAI as any).mockImplementationOnce(() => ({
-      getGenerativeModel: vi.fn().mockReturnValue({
-        generateContent: vi.fn().mockResolvedValue(mockBasicChatResponse),
+    ;(GoogleGenAI as any).mockImplementationOnce(() => ({
+      models: {
+        generateContent: vi
+          .fn()
+          .mockResolvedValue(mockBasicChatResponse.response),
         generateContentStream: vi.fn(),
-      }),
+      },
     }))
 
     const params: CompletionParams = {
@@ -1445,11 +1443,13 @@ describe('GeminiHandler', () => {
     const handlerOptions = { apiKey: 'test-api-key' }
     const handler = getHandler('gemini', handlerOptions)
 
-    ;(GoogleGenerativeAI as any).mockImplementationOnce(() => ({
-      getGenerativeModel: vi.fn().mockReturnValue({
-        generateContent: vi.fn().mockResolvedValue(mockToolChatResponse),
+    ;(GoogleGenAI as any).mockImplementationOnce(() => ({
+      models: {
+        generateContent: vi
+          .fn()
+          .mockResolvedValue(mockToolChatResponse.response),
         generateContentStream: vi.fn(),
-      }),
+      },
     }))
 
     const response = await handler.create(toolPrompt)
@@ -1496,13 +1496,13 @@ describe('GeminiHandler', () => {
     const handlerOptions = { apiKey: 'test-api-key' }
     const handler = getHandler('gemini', handlerOptions)
 
-    ;(GoogleGenerativeAI as any).mockImplementationOnce(() => ({
-      getGenerativeModel: vi.fn().mockReturnValue({
+    ;(GoogleGenAI as any).mockImplementationOnce(() => ({
+      models: {
         generateContent: vi.fn(),
         generateContentStream: vi
           .fn()
-          .mockResolvedValue(mockChatStreamResponse),
-      }),
+          .mockResolvedValue(mockChatStreamResponse.stream),
+      },
     }))
 
     const params: CompletionParams = {

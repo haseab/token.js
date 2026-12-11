@@ -16,6 +16,7 @@ const build = async () => {
         '@anthropic-ai/sdk',
         '@aws-sdk/client-bedrock-runtime',
         '@google/generative-ai',
+        '@google/genai',
         'chalk',
         'cohere-ai',
         'mime-types',

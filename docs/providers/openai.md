@@ -40,6 +40,23 @@ main()
 
 | Model                      | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | -------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| gpt-6.2-astra              | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6.2-sol                | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6-astra                | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6.1-sol                | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6.1-terra              | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6-sol                  | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-6-luna                 | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-5.6-sol                | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-5.6-terra              | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-5.6-luna               | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
+| gpt-5.5                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-5.4                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-5.4-mini               | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-5.2                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-5.1                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-4.1                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gpt-4.1-mini               | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gpt-5                      | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gpt-4.5-preview            | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gpt-4.5-preview-2025-02-27 | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
@@ -76,7 +93,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

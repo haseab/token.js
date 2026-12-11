@@ -1,3 +1,4 @@
+import { textContent } from './text.js'
 import {
   AI21Model,
   CompletionParams,
@@ -73,7 +74,7 @@ const convertMessages = (
     if (i === 0 && message.role === 'system') {
       output.push({
         role: 'system',
-        content: message.content,
+        content: textContent(message.content),
       })
     } else if (
       message.role === 'user' ||
@@ -237,6 +238,7 @@ export class AI21Handler extends BaseHandler<AI21Model> {
       temperature: body.temperature ?? undefined,
       top_p: body.top_p ?? undefined,
       stream: body.stream ?? undefined,
+      ...body.providerOptions,
     }
 
     const created = getTimestamp()

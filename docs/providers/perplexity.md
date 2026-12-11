@@ -40,6 +40,10 @@ main()
 
 | Model                             | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | --------------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| sonar                             | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| sonar-pro                         | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| sonar-reasoning-pro               | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| sonar-deep-research               | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 | llama-3.1-sonar-small-128k-online | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 | llama-3.1-sonar-large-128k-online | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 | llama-3.1-sonar-huge-128k-online  | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
@@ -48,7 +52,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

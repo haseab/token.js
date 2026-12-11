@@ -40,6 +40,19 @@ main()
 
 | Model                               | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | ----------------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| gemini-4-carbon                     | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-4-neon                       | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-4-hydrogen                   | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.8-flash                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.6-flash                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.5-flash-lite               | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.1-pro-preview              | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.1-flash-lite               | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3.1-flash-lite-preview       | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-3-flash-preview              | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-2.5-pro                      | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-2.5-flash                    | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
+| gemini-2.5-flash-lite               | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gemini-3-pro-preview                | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gemini-2.0-flash-001                | ✅               | ✅         | ✅           | ✅           | ✅                | ✅     |
 | gemini-2.0-flash-lite-preview-02-05 | ✅               | ✅         | ✅           | ✅           | ➖                | ✅     |
@@ -52,7 +65,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

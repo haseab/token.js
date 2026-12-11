@@ -42,7 +42,10 @@ export abstract class BaseHandler<T extends LLMChatModel> {
     // This can only occur on OpenAI compatible providers, but we do it for all providers for consistency.
     delete (body as any).provider
 
-    if (!this.isSupportedModel(body.model)) {
+    if (
+      !body.model.trim() ||
+      (this.opts.strictModelValidation && !this.isSupportedModel(body.model))
+    ) {
       throw new InputError(`Invalid 'model' field: ${body.model}.`)
     }
 
@@ -142,12 +145,21 @@ export abstract class BaseHandler<T extends LLMChatModel> {
 
   protected isSupportedFeature(
     featureSupport: readonly T[] | boolean,
-    model: T
+    model: string
   ): boolean {
+    if (
+      !this.opts.strictModelValidation &&
+      Array.isArray(this.models) &&
+      !this.models.includes(model as T)
+    ) {
+      return typeof featureSupport === 'boolean'
+        ? featureSupport
+        : featureSupport.length > 0
+    }
     if (typeof featureSupport === 'boolean') {
       return featureSupport
     } else {
-      return featureSupport.includes(model)
+      return featureSupport.includes(model as T)
     }
   }
 
@@ -157,23 +169,23 @@ export abstract class BaseHandler<T extends LLMChatModel> {
     return this.isSupportedFeature(this.models, model as T)
   }
 
-  protected supportsJSONMode(model: T): boolean {
+  protected supportsJSONMode(model: string): boolean {
     return this.isSupportedFeature(this.supportsJSON, model)
   }
 
-  protected supportsImageMessages(model: T): boolean {
+  protected supportsImageMessages(model: string): boolean {
     return this.isSupportedFeature(this.supportsImages, model)
   }
 
-  protected supportsNGreaterThanOne(model: T): boolean {
+  protected supportsNGreaterThanOne(model: string): boolean {
     return this.isSupportedFeature(this.supportsN, model)
   }
 
-  protected supportsTools(model: T): boolean {
+  protected supportsTools(model: string): boolean {
     return this.isSupportedFeature(this.supportsToolCalls, model)
   }
 
-  protected supportsStreaming(model: T): boolean {
+  protected supportsStreaming(model: string): boolean {
     return this.isSupportedFeature(this.supportsStreamingMessages, model)
   }
 }
