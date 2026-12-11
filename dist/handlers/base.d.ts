@@ -11,11 +11,11 @@ export declare abstract class BaseHandler<T extends LLMChatModel> {
     constructor(opts: ConfigOptions, models: readonly T[] | boolean, supportsJSON: readonly T[] | boolean, supportsImages: readonly T[] | boolean, supportsToolCalls: readonly T[] | boolean, suportsN: readonly T[] | boolean, supportsStreamingMessages: readonly T[] | boolean);
     abstract create(body: CompletionParams): Promise<CompletionResponse | StreamCompletionResponse>;
     protected validateInputs(body: CompletionParams): void;
-    protected isSupportedFeature(featureSupport: readonly T[] | boolean, model: T): boolean;
+    protected isSupportedFeature(featureSupport: readonly T[] | boolean, model: string): boolean;
     isSupportedModel(model: string): model is T;
-    protected supportsJSONMode(model: T): boolean;
-    protected supportsImageMessages(model: T): boolean;
-    protected supportsNGreaterThanOne(model: T): boolean;
-    protected supportsTools(model: T): boolean;
-    protected supportsStreaming(model: T): boolean;
+    protected supportsJSONMode(model: string): boolean;
+    protected supportsImageMessages(model: string): boolean;
+    protected supportsNGreaterThanOne(model: string): boolean;
+    protected supportsTools(model: string): boolean;
+    protected supportsStreaming(model: string): boolean;
 }

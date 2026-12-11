@@ -1,6 +1,7 @@
-import OpenAI from 'openai'
+import OpenAI, { type ClientOptions } from 'openai'
 import { Stream } from 'openai/streaming'
 
+import { openAIRequest } from './native.js'
 import {
   CompletionParams,
   OpenAICompatibleModel,
@@ -69,18 +70,23 @@ export class OpenAICompatibleHandler extends BaseHandler<OpenAICompatibleModel> 
     const apiKey = this.determineAPIKey()
     const openai = new OpenAI({
       ...this.opts,
+      fetch: this.opts.fetch as unknown as ClientOptions['fetch'],
       apiKey,
     })
 
-    // We have to delete the provider field because it's not a valid parameter for the OpenAI API.
-    const params: any = body
-    delete params.provider
-
     if (body.stream) {
-      const stream = await openai.chat.completions.create(body)
+      const stream = await openai.chat.completions.create(
+        openAIRequest(
+          body
+        ) as OpenAI.Chat.Completions.ChatCompletionCreateParamsStreaming
+      )
       return streamOpenAI(stream)
     } else {
-      return openai.chat.completions.create(body)
+      return openai.chat.completions.create(
+        openAIRequest(
+          body
+        ) as OpenAI.Chat.Completions.ChatCompletionCreateParams
+      )
     }
   }
 }

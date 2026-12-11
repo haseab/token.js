@@ -256,3 +256,7 @@ Please let us know if there's any way that we can improve Token.js by opening an
 ## License
 
 Token.js is free and open source software licensed under [MIT](https://github.com/token-js/token.js/blob/main/LICENSE).
+
+## Current model compatibility
+
+See [model and provider compatibility](docs/model-support-update.md) for the current catalog review, native options, thinking controls, endpoint restrictions, and validation limits. New model IDs are accepted by default; enable `strictModelValidation` to require explicit registration.

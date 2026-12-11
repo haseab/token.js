@@ -1,24 +1,36 @@
 import { ClientOptions } from 'openai';
 import { ChatCompletion, ChatCompletionChunk, ChatCompletionTool as OpenAIChatCompletionTool, ChatCompletionMessageParam as OpenAICompletionMessageParam } from 'openai/resources/index';
-export type ConfigOptions = Pick<ClientOptions, 'apiKey' | 'baseURL'> & {
+export type ConfigOptions = Pick<ClientOptions, 'apiKey' | 'baseURL' | 'timeout' | 'maxRetries'> & {
+    fetch?: typeof globalThis.fetch;
+    strictModelValidation?: boolean;
+    includeRawResponse?: boolean;
     bedrock?: {
         region?: string;
         accessKeyId?: string;
         secretAccessKey?: string;
     };
 };
-export type ChatCompletionChoice = Omit<ChatCompletion.Choice, 'finish_reason'> & {
+export type ChatCompletionChoice = Omit<ChatCompletion.Choice, 'finish_reason' | 'message'> & {
+    message: Omit<ChatCompletion.Choice['message'], 'refusal'> & {
+        refusal?: string | null;
+        reasoning_content?: string;
+    };
     finish_reason: ChatCompletion.Choice['finish_reason'] | 'unknown';
 };
 export type ChatCompletionChunkChoice = Omit<ChatCompletionChunk.Choice, 'finish_reason'> & {
+    delta: ChatCompletionChunk.Choice['delta'] & {
+        reasoning_content?: string;
+    };
     finish_reason: ChatCompletionChunk.Choice['finish_reason'] | 'unknown';
 };
 type CompletionResponseFields = 'created' | 'model' | 'usage' | 'object';
 export type CompletionResponse = Pick<ChatCompletion, CompletionResponseFields> & {
+    raw?: unknown;
     id: string | null;
     choices: Array<ChatCompletionChoice>;
 };
 export type CompletionResponseChunk = Pick<ChatCompletionChunk, CompletionResponseFields> & {
+    raw?: unknown;
     id: string | null;
     choices: Array<ChatCompletionChunkChoice>;
 };

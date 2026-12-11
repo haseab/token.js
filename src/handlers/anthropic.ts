@@ -1,11 +1,11 @@
-import Anthropic from '@anthropic-ai/sdk'
+import Anthropic, { type ClientOptions } from '@anthropic-ai/sdk'
 import {
   ContentBlock,
   ImageBlockParam,
   Message,
   MessageCreateParamsNonStreaming,
   MessageCreateParamsStreaming,
-  MessageStream,
+  RawMessageStreamEvent,
   TextBlock,
   TextBlockParam,
   ToolResultBlockParam,
@@ -14,6 +14,7 @@ import {
 } from '@anthropic-ai/sdk/resources/messages'
 import { ChatCompletionMessageToolCall } from 'openai/resources/index'
 
+import { textContent } from './text.js'
 import {
   AnthropicModel,
   CompletionParams,
@@ -33,17 +34,40 @@ import {
   isEmptyObject,
 } from './utils.js'
 
+const usageTokens = (usage: Message['usage']) => {
+  const prompt =
+    usage.input_tokens +
+    (usage.cache_creation_input_tokens ?? 0) +
+    (usage.cache_read_input_tokens ?? 0)
+  return {
+    prompt_tokens: prompt,
+    completion_tokens: usage.output_tokens,
+    total_tokens: prompt + usage.output_tokens,
+  }
+}
+
 export const createCompletionResponseNonStreaming = (
   response: Message,
   created: number,
-  toolChoice: CompletionParams['tool_choice']
+  toolChoice: CompletionParams['tool_choice'],
+  includeRaw = false
 ): CompletionResponse => {
   const finishReason = toFinishReasonNonStreaming(response.stop_reason)
-  const chatMessage = toChatCompletionChoiceMessage(
-    response.content,
-    response.role,
-    toolChoice
-  )
+  const chatMessage: CompletionResponse['choices'][number]['message'] =
+    toChatCompletionChoiceMessage(
+      response.content.filter(
+        (block) => block.type === 'text' || block.type === 'tool_use'
+      ),
+      response.role,
+      toolChoice
+    )
+  const thinking = response.content
+    .filter((block) => block.type === 'thinking')
+    .map((block) => (block.type === 'thinking' ? block.thinking : ''))
+    .join('')
+  if (thinking) {
+    chatMessage.reasoning_content = thinking
+  }
   const choice = {
     index: 0,
     logprobs: null,
@@ -51,24 +75,23 @@ export const createCompletionResponseNonStreaming = (
     finish_reason: finishReason,
   }
   const converted: CompletionResponse = {
+    ...(includeRaw ? { raw: response } : {}),
     id: response.id,
     choices: [choice],
     created,
     model: response.model,
     object: 'chat.completion',
-    usage: {
-      prompt_tokens: response.usage.input_tokens,
-      completion_tokens: response.usage.output_tokens,
-      total_tokens: response.usage.input_tokens + response.usage.output_tokens,
-    },
+    usage: usageTokens(response.usage),
   }
 
   return converted
 }
 
 export async function* createCompletionResponseStreaming(
-  response: MessageStream,
-  created: number
+  response: AsyncIterable<RawMessageStreamEvent>,
+  created: number,
+  includeRaw = false,
+  includeUsage = false
 ): StreamCompletionResponse {
   let message: Message | undefined
 
@@ -83,6 +106,7 @@ export async function* createCompletionResponseStreaming(
       message = chunk.message
       // Yield the first element
       yield {
+        ...(includeRaw ? { raw: chunk } : {}),
         choices: [
           {
             index: 0,
@@ -98,6 +122,7 @@ export async function* createCompletionResponseStreaming(
         id: message.id,
         object: 'chat.completion.chunk',
       }
+      continue
     }
 
     if (message === undefined) {
@@ -112,7 +137,7 @@ export async function* createCompletionResponseStreaming(
         delta = {
           content: chunk.content_block.text,
         }
-      } else {
+      } else if (chunk.content_block.type === 'tool_use') {
         if (initialToolCallIndex === null) {
           initialToolCallIndex = chunk.index
         }
@@ -155,17 +180,31 @@ export async function* createCompletionResponseStreaming(
         }
       } else {
         delta = {
-          content: chunk.delta.text,
+          ...(chunk.delta.type === 'text_delta'
+            ? { content: chunk.delta.text }
+            : {}),
         }
       }
     } else if (chunk.type === 'message_delta') {
       newStopReason = chunk.delta.stop_reason
+      message.usage = {
+        ...message.usage,
+        ...Object.fromEntries(
+          Object.entries(chunk.usage).filter(([, value]) => value != null)
+        ),
+      } as Message['usage']
     }
 
     const stopReason =
       newStopReason !== undefined ? newStopReason : message.stop_reason
     const finishReason = toFinishReasonStreaming(stopReason)
 
+    if (
+      chunk.type === 'content_block_delta' &&
+      chunk.delta.type === 'thinking_delta'
+    ) {
+      delta = { reasoning_content: chunk.delta.thinking }
+    }
     const chunkChoice = {
       index: 0,
       finish_reason: finishReason,
@@ -174,13 +213,17 @@ export async function* createCompletionResponseStreaming(
     }
 
     yield {
+      ...(includeRaw ? { raw: chunk } : {}),
+      ...(includeUsage && chunk.type === 'message_delta'
+        ? {
+            usage: usageTokens(message.usage),
+          }
+        : {}),
       choices: [chunkChoice],
       created,
       model: message.model,
       id: message.id,
       object: 'chat.completion.chunk',
-      // Our SDK doesn't currently support OpenAI's `stream_options`, so we don't include a `usage`
-      // field here.
     }
   }
 }
@@ -270,9 +313,17 @@ const toFinishReasonNonStreaming = (
     )
   }
 
-  if (stopReason === 'end_turn' || stopReason === 'stop_sequence') {
+  if (
+    stopReason === 'end_turn' ||
+    stopReason === 'refusal' ||
+    stopReason === 'pause_turn' ||
+    stopReason === 'stop_sequence'
+  ) {
     return 'stop'
-  } else if (stopReason === 'max_tokens') {
+  } else if (
+    stopReason === 'max_tokens' ||
+    stopReason === 'model_context_window_exceeded'
+  ) {
     return 'length'
   } else if (stopReason === 'tool_use') {
     return 'tool_calls'
@@ -319,9 +370,17 @@ const toFinishReasonStreaming = (
 ): CompletionResponseChunk['choices'][0]['finish_reason'] => {
   if (stopReason === null) {
     return null
-  } else if (stopReason === 'end_turn' || stopReason === 'stop_sequence') {
+  } else if (
+    stopReason === 'end_turn' ||
+    stopReason === 'refusal' ||
+    stopReason === 'pause_turn' ||
+    stopReason === 'stop_sequence'
+  ) {
     return 'stop'
-  } else if (stopReason === 'max_tokens') {
+  } else if (
+    stopReason === 'max_tokens' ||
+    stopReason === 'model_context_window_exceeded'
+  ) {
     return 'length'
   } else if (stopReason === 'tool_use') {
     return 'tool_calls'
@@ -361,15 +420,15 @@ export const convertMessages = async (
   // unchanged.
   let systemMessage: string | undefined
   if (clonedMessages.length > 0 && clonedMessages[0].role === 'system') {
-    systemMessage = clonedMessages[0].content
+    systemMessage = textContent(clonedMessages[0].content)
     clonedMessages.shift()
   }
 
   // Anthropic requires that the first message in the array is from a 'user' role, so we inject a
   // placeholder user message if the array doesn't already begin with a message from a 'user' role.
   if (
-    clonedMessages[0].role !== 'user' &&
-    clonedMessages[0].role !== 'system'
+    clonedMessages[0]?.role !== 'user' &&
+    clonedMessages[0]?.role !== 'system'
   ) {
     clonedMessages.unshift({
       role: 'user',
@@ -441,26 +500,28 @@ export const convertMessages = async (
     } else if (Array.isArray(message.content)) {
       const convertedContent: Array<TextBlockParam | ImageBlockParam> =
         await Promise.all(
-          message.content.map(async (e) => {
-            if (e.type === 'text') {
-              const text =
-                message.role === 'system' ? `System: ${e.text}` : e.text
-              return {
-                type: 'text',
-                text,
-              }
-            } else {
-              const parsedImage = await fetchThenParseImage(e.image_url.url)
-              return {
-                type: 'image',
-                source: {
-                  data: parsedImage.content,
-                  media_type: parsedImage.mimeType,
-                  type: 'base64',
-                },
+          message.content.map(
+            async (e): Promise<TextBlockParam | ImageBlockParam> => {
+              if (e.type === 'text') {
+                const text =
+                  message.role === 'system' ? `System: ${e.text}` : e.text
+                return {
+                  type: 'text',
+                  text,
+                }
+              } else {
+                const parsedImage = await fetchThenParseImage(e.image_url.url)
+                return {
+                  type: 'image',
+                  source: {
+                    data: parsedImage.content,
+                    media_type: parsedImage.mimeType,
+                    type: 'base64',
+                  },
+                }
               }
             }
-          })
+          )
         )
       currentParams.push(...convertedContent)
     }
@@ -547,7 +608,15 @@ export class AnthropicHandler extends BaseHandler<AnthropicModel> {
 
     const stream = typeof body.stream === 'boolean' ? body.stream : undefined
     const maxTokens = body.max_tokens ?? getDefaultMaxTokens(body.model)
-    const client = new Anthropic({ apiKey: getApiKey(this.opts.apiKey)! })
+    const client = new Anthropic({
+      apiKey: getApiKey(this.opts.apiKey)!,
+      baseURL: this.opts.baseURL,
+      timeout: this.opts.timeout,
+      maxRetries: this.opts.maxRetries,
+      ...(this.opts.fetch
+        ? { fetch: this.opts.fetch as unknown as ClientOptions['fetch'] }
+        : {}),
+    })
     const stopSequences = convertStopSequences(body.stop)
     const topP = typeof body.top_p === 'number' ? body.top_p : undefined
     const temperature =
@@ -568,28 +637,57 @@ export class AnthropicHandler extends BaseHandler<AnthropicModel> {
         messages,
         model: body.model,
         stop_sequences: stopSequences,
-        temperature,
-        top_p: topP,
+        ...(temperature !== undefined ? { temperature } : {}),
+        ...(topP !== undefined ? { top_p: topP } : {}),
         stream,
         system: systemMessage,
         tools,
         tool_choice: toolChoice,
+        thinking: body.thinking,
+        output_config:
+          body.response_format?.type === 'json_schema'
+            ? {
+                ...body.output_config,
+                format: {
+                  type: 'json_schema',
+                  schema: body.response_format.json_schema.schema ?? {},
+                },
+              }
+            : body.output_config,
+        ...body.providerOptions,
       }
       const created = getTimestamp()
-      const response = client.messages.stream(convertedBody)
+      const response = await client.messages.create(convertedBody)
 
-      return createCompletionResponseStreaming(response, created)
+      return createCompletionResponseStreaming(
+        response,
+        created,
+        this.opts.includeRawResponse,
+        body.stream_options?.include_usage
+      )
     } else {
       const convertedBody: MessageCreateParamsNonStreaming = {
         max_tokens: maxTokens,
         messages,
         model: body.model,
         stop_sequences: stopSequences,
-        temperature,
-        top_p: topP,
+        ...(temperature !== undefined ? { temperature } : {}),
+        ...(topP !== undefined ? { top_p: topP } : {}),
         system: systemMessage,
         tools,
         tool_choice: toolChoice,
+        thinking: body.thinking,
+        output_config:
+          body.response_format?.type === 'json_schema'
+            ? {
+                ...body.output_config,
+                format: {
+                  type: 'json_schema',
+                  schema: body.response_format.json_schema.schema ?? {},
+                },
+              }
+            : body.output_config,
+        ...body.providerOptions,
       }
 
       const created = getTimestamp()
@@ -597,7 +695,8 @@ export class AnthropicHandler extends BaseHandler<AnthropicModel> {
       return createCompletionResponseNonStreaming(
         response,
         created,
-        body.tool_choice
+        body.tool_choice,
+        this.opts.includeRawResponse
       )
     }
   }

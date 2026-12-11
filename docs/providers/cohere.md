@@ -38,20 +38,28 @@ main()
 <!-- compatibility -->
 ## Supported Models
 
-| Model                 | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
-| --------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
-| command-r-plus        | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
-| command-r             | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
-| command               | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
-| command-nightly       | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
-| command-light         | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
-| command-light-nightly | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| Model                       | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
+| --------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| command-a-plus-05-2026      | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-a-03-2025           | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-r7b-12-2024         | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-a-translate-08-2025 | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-a-reasoning-08-2025 | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-a-vision-07-2025    | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-r-08-2024           | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-r-plus-08-2024      | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-r-plus              | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-r                   | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command                     | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-nightly             | ✅               | ✅         | ➖           | ➖           | ✅                | ➖     |
+| command-light               | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
+| command-light-nightly       | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 
 ### Legend
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

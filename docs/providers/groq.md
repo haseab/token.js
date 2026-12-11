@@ -40,6 +40,8 @@ main()
 
 | Model                   | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | ----------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| openai/gpt-oss-120b     | ✅               | ✅         | ✅           | ➖           | ✅                | ➖     |
+| openai/gpt-oss-20b      | ✅               | ✅         | ✅           | ➖           | ✅                | ➖     |
 | llama-3.3-70b-versatile | ✅               | ✅         | ✅           | ➖           | ➖                | ➖     |
 | llama-3.1-8b-instant    | ✅               | ✅         | ✅           | ➖           | ➖                | ➖     |
 | llama3-8b-8192          | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
@@ -52,7 +54,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

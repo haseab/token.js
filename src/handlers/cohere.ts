@@ -11,12 +11,14 @@ import {
 import { Stream } from 'cohere-ai/core'
 import { nanoid } from 'nanoid'
 import {
+  ChatCompletionTool,
   ChatCompletionAssistantMessageParam,
   ChatCompletionMessageToolCall,
   ChatCompletionToolMessageParam,
 } from 'openai/resources/index'
-import { ChatCompletionTool } from 'openai/src/resources/index.js'
 
+import { textContent } from './text.js'
+import { createCohereV2 } from './cohere-v2.js'
 import {
   CohereModel,
   CompletionParams,
@@ -264,7 +266,7 @@ const toToolResult = (
       name: toolCall.function.name,
       parameters: JSON.parse(toolCall.function.arguments),
     },
-    outputs: [JSON.parse(toolMessage.content)],
+    outputs: [JSON.parse(textContent(toolMessage.content))],
   }
   return toolResult
 }
@@ -320,7 +322,7 @@ export const convertMessages = (
     } else if (message.role === 'assistant') {
       chatHistory.push({
         role: convertRole(message.role),
-        message: message.content ?? '',
+        message: textContent(message.content ?? ''),
         toolCalls: message.tool_calls?.map((toolCall) => {
           return {
             name: toolCall.function.name,
@@ -330,14 +332,18 @@ export const convertMessages = (
       })
     } else if (typeof message.content === 'string') {
       chatHistory.push({
-        role: convertRole(message.role),
+        role: convertRole(
+          message.role === 'developer' ? 'system' : message.role
+        ),
         message: message.content,
       })
     } else if (Array.isArray(message.content)) {
       for (const e of message.content) {
         if (e.type === 'text') {
           chatHistory.push({
-            role: convertRole(message.role),
+            role: convertRole(
+              message.role === 'developer' ? 'system' : message.role
+            ),
             message: e.text,
           })
         }
@@ -494,16 +500,28 @@ export class CohereHandler extends BaseHandler<CohereModel> {
   ): Promise<CompletionResponse | StreamCompletionResponse> {
     this.validateInputs(body)
 
-    if (this.opts.baseURL) {
-      consoleWarn(
-        `The 'baseUrl' will be ignored by Cohere because it does not support this field.`
-      )
-    }
-
     const apiKey = this.opts.apiKey ?? process.env.COHERE_API_KEY
     if (apiKey === undefined) {
       throw new InputError(
         "No Cohere API key detected. Please define an 'COHERE_API_KEY' environment variable or supply the API key using the 'apiKey' parameter."
+      )
+    }
+
+    const legacyModels = [
+      'command',
+      'command-light',
+      'command-nightly',
+      'command-light-nightly',
+      'command-r',
+      'command-r-plus',
+    ]
+    if (!legacyModels.includes(body.model)) {
+      return createCohereV2(body, this.opts, apiKey)
+    }
+
+    if (this.opts.baseURL) {
+      consoleWarn(
+        `The 'baseUrl' will be ignored by Cohere because it does not support this field.`
       )
     }
 
@@ -532,6 +550,7 @@ export class CohereHandler extends BaseHandler<CohereModel> {
       p,
       toolResults,
       tools,
+      ...body.providerOptions,
     }
     const cohere = new CohereClient({
       token: apiKey,

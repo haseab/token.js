@@ -8,13 +8,14 @@ import MistralClient, {
   ToolCalls,
 } from '@mistralai/mistralai'
 import {
+  ChatCompletionContentPartText,
   ChatCompletionChunk,
   ChatCompletionMessage,
   ChatCompletionMessageParam,
   ChatCompletionMessageToolCall,
 } from 'openai/resources/index'
-import { ChatCompletionContentPartText } from 'openai/src/resources/index.js'
 
+import { textContent } from './text.js'
 import {
   CompletionParams,
   MistralModel,
@@ -55,7 +56,7 @@ export const convertMessages = (
       return {
         name,
         role: 'tool',
-        content: message.content,
+        content: textContent(message.content),
         tool_call_id: message.tool_call_id,
       }
     }
@@ -63,12 +64,12 @@ export const convertMessages = (
     if (message.role === 'system') {
       return {
         role: message.role,
-        content: message.content ?? '',
+        content: textContent(message.content ?? ''),
       }
     } else if (message.role === 'assistant') {
       return {
         role: message.role,
-        content: message.content ?? '',
+        content: textContent(message.content ?? ''),
         tool_calls: message.tool_calls ?? null,
       }
     } else if (message.role === 'user') {
@@ -300,10 +301,16 @@ export class MistralHandler extends BaseHandler<MistralModel> {
     }
 
     if (body.stream) {
-      const chatResponseStream = client.chatStream(options)
+      const chatResponseStream = client.chatStream({
+        ...options,
+        ...body.providerOptions,
+      })
       return toStreamResponse(chatResponseStream)
     } else {
-      const chatResponse = await client.chat(options)
+      const chatResponse = await client.chat({
+        ...options,
+        ...body.providerOptions,
+      })
       return toCompletionResponse(chatResponse)
     }
   }

@@ -42,6 +42,10 @@ main()
 
 | Model                                     | Chat Completion | Streaming | JSON Output | Image Input | Function Calling | N > 1 |
 | ----------------------------------------- | --------------- | --------- | ----------- | ----------- | ---------------- | ----- |
+| anthropic.claude-opus-5-5                 | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| anthropic.claude-sonnet-5-5               | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| anthropic.claude-haiku-5-5                | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
+| global.anthropic.claude-fable-5-2         | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
 | amazon.titan-text-lite-v1                 | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 | amazon.titan-text-express-v1              | ✅               | ✅         | ➖           | ➖           | ➖                | ➖     |
 | anthropic.claude-3-5-sonnet-20240620-v1:0 | ✅               | ✅         | ➖           | ✅           | ✅                | ➖     |
@@ -69,7 +73,7 @@ main()
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |
 <!-- end compatibility -->
 
 ## Additional Resources

@@ -1,3 +1,4 @@
+import type { MessageCreateParamsNonStreaming as AnthropicParams } from '@anthropic-ai/sdk/resources/messages'
 import { ChatCompletionCreateParamsBase } from 'openai/resources/chat/completions'
 
 import { getHandler } from '../handlers/utils.js'
@@ -8,15 +9,23 @@ import {
   StreamCompletionResponse,
 } from '../userTypes/index.js'
 
-export type OpenAIModel = (typeof models.openai.models)[number]
-export type AI21Model = (typeof models.ai21.models)[number]
-export type AnthropicModel = (typeof models.anthropic.models)[number]
-export type GeminiModel = (typeof models.gemini.models)[number]
-export type CohereModel = (typeof models.cohere.models)[number]
-export type BedrockModel = (typeof models.bedrock.models)[number]
-export type MistralModel = (typeof models.mistral.models)[number]
-export type PerplexityModel = (typeof models.perplexity.models)[number]
-export type GroqModel = (typeof models.groq.models)[number]
+export type OpenAIModel = (typeof models.openai.models)[number] | (string & {})
+export type AI21Model = (typeof models.ai21.models)[number] | (string & {})
+export type AnthropicModel =
+  | (typeof models.anthropic.models)[number]
+  | (string & {})
+export type GeminiModel = (typeof models.gemini.models)[number] | (string & {})
+export type CohereModel = (typeof models.cohere.models)[number] | (string & {})
+export type BedrockModel =
+  | (typeof models.bedrock.models)[number]
+  | (string & {})
+export type MistralModel =
+  | (typeof models.mistral.models)[number]
+  | (string & {})
+export type PerplexityModel =
+  | (typeof models.perplexity.models)[number]
+  | (string & {})
+export type GroqModel = (typeof models.groq.models)[number] | (string & {})
 export type OpenRouterModel = string
 export type OpenAICompatibleModel = string
 
@@ -63,6 +72,13 @@ type CompletionBase<P extends LLMProvider> = Pick<
 > & {
   provider: P
   model: ProviderModelMap[P]
+  /** Native request fields merged after normalized parameters. */
+  providerOptions?: Record<string, unknown>
+  reasoning_effort?: string | null
+  max_completion_tokens?: number | null
+  stream_options?: { include_usage?: boolean } | null
+  thinking?: AnthropicParams['thinking']
+  output_config?: AnthropicParams['output_config']
 }
 
 export type CompletionStreaming<P extends LLMProvider> = CompletionBase<P> & {
@@ -102,7 +118,7 @@ export class LLMCompletions {
     body: CompletionParams
   ): Promise<CompletionResponse | StreamCompletionResponse> {
     const handler = getHandler(body.provider, this.opts)
-    return handler.create(body)
+    return handler.create({ ...body })
   }
 }
 

@@ -1,5 +1,6 @@
-import OpenAI from 'openai'
+import OpenAI, { type ClientOptions } from 'openai'
 
+import { openAIRequest } from './native.js'
 import { OpenRouterModel, ProviderCompletionParams } from '../chat/index.js'
 import {
   CompletionResponse,
@@ -20,11 +21,14 @@ export class OpenRouterHandler extends BaseHandler<OpenRouterModel> {
   ): Promise<CompletionResponse | StreamCompletionResponse> {
     this.validateInputs(body)
 
-    console.log('open router')
-
     const apiKey = this.opts.apiKey ?? process.env.OPENROUTER_API_KEY
     const client = new OpenAI({
+      ...(this.opts.fetch
+        ? { fetch: this.opts.fetch as unknown as ClientOptions['fetch'] }
+        : {}),
       apiKey,
+      timeout: this.opts.timeout,
+      maxRetries: this.opts.maxRetries,
       baseURL: 'https://openrouter.ai/api/v1',
       defaultHeaders: {
         'HTTP-Referer': 'docs.tokenjs.ai',
@@ -38,6 +42,8 @@ export class OpenRouterHandler extends BaseHandler<OpenRouterModel> {
       )
     }
 
-    return client.chat.completions.create(body)
+    return client.chat.completions.create(
+      openAIRequest(body) as OpenAI.Chat.Completions.ChatCompletionCreateParams
+    )
   }
 }

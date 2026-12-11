@@ -6,7 +6,7 @@ const legend = `### Legend
 | Symbol             | Description                           |
 |--------------------|---------------------------------------|
 | :white_check_mark: | Supported by Token.js                 |
-| :heavy_minus_sign: | Not supported by the LLM provider, so Token.js cannot support it     |\n`
+| :heavy_minus_sign: | Not supported by this Token.js adapter     |\n`
 
 const generateCompatibility = async () => {
   for (const [provider, compatibility] of Object.entries(models)) {

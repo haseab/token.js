@@ -5,7 +5,7 @@
     "type": "git",
     "url": "https://github.com/token-js/token.js"
   },
-  "description": "Integrate 9 LLM providers with a single Typescript SDK using OpenAIs format.",
+  "description": "Integrate 11 LLM providers with a single Typescript SDK using OpenAIs format.",
   "main": "dist/index.cjs",
   "types": "dist/index.d.ts",
   "type": "module",
@@ -32,15 +32,16 @@
   "keywords": [],
   "license": "MIT",
   "dependencies": {
-    "@anthropic-ai/sdk": "0.24.3",
+    "@anthropic-ai/sdk": "1.20.0",
     "@aws-sdk/client-bedrock-runtime": "3.609.0",
-    "@google/generative-ai": "0.14.1",
+    "@google/genai": "2.32.0",
+    "@google/generative-ai": "0.24.1",
     "@mistralai/mistralai": "0.5.0",
     "chalk": "^4.1.2",
-    "cohere-ai": "7.10.6",
+    "cohere-ai": "7.21.0",
     "mime-types": "^2.1.35",
     "nanoid": "^5.0.7",
-    "openai": "4.52.2"
+    "openai": "4.104.0"
   },
   "devDependencies": {
     "@babel/eslint-parser": "^7.18.2",
@@ -69,5 +70,6 @@
     "typescript": "^5.5.3",
     "vite-node": "^1.6.0",
     "vitest": "^2.0.1"
-  }
+  },
+  "packageManager": "pnpm@8.15.9"
 }
